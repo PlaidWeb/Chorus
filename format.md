@@ -423,12 +423,12 @@ These are the types of [entities](#entity) known to the collection format.
 
 ### <span id="collection">Collection</span>
 
-The top-level entity **SHOULD** have a type of `collection`. A `collection` entity cannot be contained by other entities.
+The top-level (root) entity **SHOULD** have a type of `collection`. A `collection` entity cannot be contained by other entities.
 
 The `collection` entity can contain the following additional attributes:
 
-* `$protocol`: Refers to the protocol of the file, i.e. `"Chorus"`
-* `$version`: Refers to the base Chorus specification [version](#version) in effect
+* `$protocol`: Refers to the protocol of the file, i.e. `"Chorus"` (**REQUIRED**)
+* `$version`: Refers to the base Chorus specification [version](#version) in effect (**STRONGLY RECOMMENDED**)
 * `$schema`: A URL to a JSON Schema reflective of the version of the protocol in use
 * `$deleted`: Items that have been previously published but are now removed from the collection, given as a list of `$id` values
 
@@ -438,6 +438,7 @@ The `collection` entity can contain the following additional attributes:
 
 A collection supports the following additional link types, with the `rel` value set accordingly:
 
+* `specification`: A link to [the Chorus format documentation](https://mecagorp.com/chorus/) to aid developers in understanding the purpose and implementation of the feed; **STRONGLY RECOMMENDED**
 * `websub`: A link to a [WebSub](https://en.wikipedia.org/wiki/WebSub) hub, where a receiver can subscribe to immediate updates to this collection
 
 All entity types are valid `$items` aside from `collection`.
