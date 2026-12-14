@@ -516,7 +516,7 @@ It has the following additional properties:
 * `license`: Any additional license information, e.g. `"CC by-nc-sa"` (defaults to the containing [`release`](#release)'s)
 * `licenseUrl`: A link to the additional license information, e.g. `"https://creativecommons.org/licenses/by-nc-sa/4.0/"` (defaults to the containing [`release`](#release)'s)
 
-* `lyrics`: The human-readable, non-synchronized lyrics of the track, if any; this should be provided as plain text with a single `\n` between lines, and `\n\n` between verses. [Limited Markdown](#lyric-text) (such as `*emphasis*` and `**boldface**`) **MAY** be supported at the discretion of the consumer.
+* `lyrics`: The human-readable, non-synchronized lyrics of the track, if any; this **MUST** be provided as plain text with a single `\n` between lines, and `\n\n` between verses. [Limited Markdown](#lyric-text) (such as *`*emphasis*`* and **`**boldface**`**) **MAY** be supported at the discretion of the consumer. It **MUST** include all lyrics in full. Human-readable structural indicator tags such as `[Chorus]` or `[Instrumental]` or indicators of different vocalists **MAY** be provided.
 * `synchronizedLyrics`: Synchronized lyrics, given as a list of items with the following properties:
     * `startTime`: The starting [time offset](#time-offset) of the lyric; **REQUIRED**
     * `duration`: The [duration](#duration) of the lyric, in seconds; **STRONGLY RECOMMENDED**
@@ -541,16 +541,20 @@ It has the following additional properties:
     * `name`: The name of the person
     * `roles`: An array of production roles (e.g. vocals, instruments, production, coffee, etc.)
 
-* `media`: A list of descriptors providing streamable/listenable renditions of the track. This **SHOULD** contain at least one descriptor entity with a `contentType` of `audio/mp3` for maximum compatibility. Each descriptor contains the following properties:
+* `media`: A list of descriptors providing streamable/listenable renditions of the track. Any `track` that is available to the consumer **SHOULD** contain at least one descriptor entity with a `contentType` of `audio/mp3` for maximum compatibility. Each descriptor contains the following properties:
 
     * `contentType`: The content-type of the media (e.g. `audio/mp3`, `audio/flac`, `video/mp4`, `application/x-mpegURL`, etc.); **STRONGLY RECOMMENDED**
     * `src`: The URL at which the media can be played; **REQUIRED**
     * `size`: The size of the content file, in bytes; **STRONGLY RECOMMENDED**
     * `description`: A descriptive label for this rendition
 
-    There can be multiple media with the same type, differentiated by `size` to indicate different quality levels/bitrates, so that player applications can choose the appropriate quality level based on bandwidth availability.
+    There can be multiple media entries with the same `contentType`, differentiated by `size` to indicate different quality levels/bitrates, so that player applications can choose the appropriate quality level based on bandwidth availability.
 
-    This is not suitable for different versions of a song, however; those should be given either with `related` or `links` as appropriate. That is to say, each of these **MUST** be the same underlying recording.
+    This is not suitable for different versions/edits of a song, however; those should be given either with `related` or `links` as appropriate. That is to say, each of these **MUST** be the same underlying recording.
+
+    Any media link that is visible to the consumer of a feed **MUST** in turn work for that consumer. If any access control is to be applied to a media link, then that same access control mechanism needs to apply to the feed itself. The access control mechanism itself is outside the scope of this specification; however, as a basic recommendation, it **SHOULD** be based on [standard HTTP access control mechanisms](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Authorization) such as a [Bearer token](https://datatracker.ietf.org/doc/html/rfc6750).
+
+    If no media is available to the consumer for whatever reason, the `media` attribute **MAY** be elided; however, the general recommendation is for it to be present but empty.
 
 An example track might look like:
 
