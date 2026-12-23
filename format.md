@@ -733,6 +733,36 @@ An example might look like this:
                 "name": "Tina"
             }]
         }]
+    }, {
+        "$type": "grouping",
+        "groupType": "disc",
+        "bonus": true,
+        "name": "Behind the Scenes",
+        "$items": [{
+            "$type": "track",
+            "$id": "bts-1",
+            "name": "2024/01/05 (rainy day)"
+        }, {
+            "$type": "track",
+            "$id": "bts-2",
+            "name": "2024/01/06 (snowy day)"
+        }, {
+            "$type": "track",
+            "$id": "bts-3",
+            "name": "2024/01/10 (frigid day)"
+        }, {
+            "$type": "track",
+            "$id": "bts-4",
+            "name": "2024/01/17 (freezing day)"
+        }, {
+            "$type": "track",
+            "$id": "bts-5",
+            "name": "2024/02/14 (candy day)"
+        }, {
+            "$type": "track",
+            "$id": "bts-6",
+            "name": "2024/04/15 (gloomy day)"
+        }]
     }]
 }
 ```
