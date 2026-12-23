@@ -495,7 +495,7 @@ The playback order of a release's tracks is given by the recursive, depth-first 
 
 ### <span id="track">Track</span>
 
-An entity of type `track` refers to a playable track. If it is contained by a [`release`](#release), then it is given a playback order based on its position in the release's `$items`; otherwise it may be assumed to be a single.
+An entity of type `track` refers to a playable track. If it is contained by a [`release`](#release), then it is given a playback order as defined by its grouping; otherwise it may be assumed to be a single.
 
 It is **RECOMMENDED** (but not required) that released singles be a [`release`](#release) containing a single `track`, and that any `track`s that are not contained by a [`release`](#release) still appear in the relevant [`artist`](#artist)'s discography.
 
