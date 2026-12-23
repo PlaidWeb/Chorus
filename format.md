@@ -151,8 +151,8 @@ An "entity" is an [item](#item) that represents a concrete object in the collect
 All entities support the following attributes:
 
 * `$type`: The type of entity being defined; **REQUIRED**
-* `$id`: An opaque, permanent string [identifier](#uid) to uniquely identify this entity relative to this collection; **REQUIRED** (*except* on `collection` itself)
-* `$items`: A list of items that are referenced by this entity; an item may be another entity, or an [entity reference](#entity-reference)
+* `$id`: An opaque, permanent string [identifier](#uid) to uniquely identify this entity relative to this collection; **REQUIRED** unless otherwise specified
+* `$items`: A list of items that are contained by this entity; an item may be another entity or an [entity reference](#entity-reference). Every entity will define its valid contained entity types.
 * `$lang`: The default [localization](#localization) for display strings; defaults to the `$lang` of the containing entity
 
     It is **STRONGLY RECOMMENDED** that entities provide a `$lang`, so that localization-aware clients will know what the default localization refers to. This is useful for things such as automatic translation or displaying metadata about the item's language of origin.
@@ -425,6 +425,8 @@ These are the types of [entities](#entity) known to the collection format.
 
 The top-level (root) entity **SHOULD** have a type of `collection`. A `collection` entity cannot be contained by other entities.
 
+A `collection` does not require an `$id` to be specified.
+
 The `collection` entity can contain the following additional attributes:
 
 * `$protocol`: Refers to the protocol of the file, i.e. `"Chorus"` (**REQUIRED**)
@@ -486,8 +488,10 @@ Note that a `release` does not necessarily have to be contained by (or have) an 
 
 Valid `$items` types:
 
-* [`artist`](#artist)
 * [`track`](#track)
+* [`grouping`](#grouping)
+
+The playback order of a release's tracks is given by the recursive, depth-first traversal of the `$items` within a `release`.
 
 ### <span id="track">Track</span>
 
@@ -507,11 +511,6 @@ It has the following additional properties:
 * `lyricist`: The author(s) of the track's lyrics
 * `originalArtist`: The original performing artist, if this song is a cover
 * `duration`: The canonical length of the track, in seconds
-* `discNum`: The physical disc that the track appeared on, in the case of a multi-disc album
-* `trackNum`: The physical track number for the track on its disc
-
-    Note that `discNum` and `trackNum` are purely for display purposes, and do not affect the natural playback order of the track, which is given by the order of the `track` items within the containing [`release`](#release)'s `$items`.
-
 * `copyright`: The copyright information of the track (defaults to the containing [`release`](#release)'s)
 * `license`: Any additional license information, e.g. `"CC by-nc-sa"` (defaults to the containing [`release`](#release)'s)
 * `licenseUrl`: A link to the additional license information, e.g. `"https://creativecommons.org/licenses/by-nc-sa/4.0/"` (defaults to the containing [`release`](#release)'s)
@@ -555,6 +554,8 @@ It has the following additional properties:
     Any media link that is visible to the consumer of a feed **MUST** in turn work for that consumer. If any access control is to be applied to a media link, then that same access control mechanism needs to apply to the feed itself. The access control mechanism itself is outside the scope of this specification; however, as a basic recommendation, it **SHOULD** be based on [standard HTTP access control mechanisms](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Authorization) such as a [Bearer token](https://datatracker.ietf.org/doc/html/rfc6750).
 
     If no media is available to the consumer for whatever reason, the `media` attribute **MAY** be elided; however, the general recommendation is for it to be present but empty.
+
+A `track` cannot contain any additional `$items`.
 
 An example track might look like:
 
@@ -623,6 +624,115 @@ An example track might look like:
         "contentType": "video/mp4",
         "href": "https://cdn.example.com/artist/videos/the introductory track.mp4",
         "rel": "video"
+    }]
+}
+```
+
+### <span id="grouping">Grouping</span>
+
+An entity of type `grouping` refers to a nested grouping of tracks. This allows further specifying a structure to a release, such as multiple discs, works, sections, and so on.
+
+A `grouping` does not require an `$id` to be specified.
+
+It has the following additional properties:
+
+* `subtitle`: The subtitle of the grouping, if any
+* `groupType`: A semantic name of the kind of grouping that this is; valid values include, but are not limited to:
+    * `disc`: Represents a physical disc collecting multiple tracks; tracks within a `disc` **SHOULD** begin a new track number enumeration
+    * `section`: Represents a conceptual section of the release
+    * `work`: Represents a multi-track work (e.g. multiple movements each presented as separate tracks)
+* `bonus`: A boolean indicating whether this grouping represents bonus content; if `true`, then this grouping could potentially be skipped automatically based on listener preference
+
+Valid `$items` types:
+
+* [`track`](#track)
+* [`grouping`](#grouping)
+
+An example might look like this:
+
+```json
+{
+    "$type": "album",
+    "$id": "example-album",
+    "$items": [{
+        "$type": "grouping",
+        "groupType": "disc",
+        "name": "The early years",
+        "subtitle": "Or: How we got our start",
+        "$items": [{
+            "$type": "grouping",
+            "groupType": "section",
+            "name": "Year one",
+            "$items": [{
+                "$type": "track",
+                "$id": "our-first-single",
+                "name": "Our first single"
+            }, {
+                "$type": "track",
+                "$id": "our-first-jam",
+                "name": "Our first jam"
+            }, {
+                "$type": "track",
+                "$id": "our-first-argument",
+                "name": "Our first argument"
+            }]
+        }, {
+            "$type": "grouping",
+            "groupType": "section",
+            "name": "Year two",
+            "$items": [{
+                "$type": "track",
+                "$id": "our-first-breakup",
+                "name": "Our first breakup"
+            }, {
+                "$type": "track",
+                "$id": "our-first-makeup",
+                "name": "Our first makeup"
+            }]
+        }]
+    }, {
+        "$type": "grouping",
+        "groupType": "disc",
+        "name": "Symphonic pivot",
+        "$items": [{
+            "$type": "grouping",
+            "groupType": "work",
+            "name": "Sonata 1",
+            "$items": [{
+                "$type": "track",
+                "$id": "sonata-1-movement-1",
+                "name": "Movement 1: Allegro"
+            }, {
+                "$type": "track",
+                "$id": "sonata-1-movement-2",
+                "name": "Movement 2: Adagio"
+            }, {
+                "$type": "track",
+                "$id": "sonata-1-movement-3",
+                "name": "Movement 3: Presto Vivace"
+            }]
+        }, {
+            "$type": "grouping",
+            "groupType": "work",
+            "name": "Symphony no. 5",
+            "$items": [{
+                "$type": "track",
+                "$id": "no-5-monica",
+                "name": "Monica"
+            }, {
+                "$type": "track",
+                "$id": "no-5-erica",
+                "name": "Erica"
+            }, {
+                "$type": "track",
+                "$id": "no-5-erita",
+                "name": "Rita"
+            }, {
+                "$type": "track",
+                "$id": "no-5-tina",
+                "name": "Tina"
+            }]
+        }]
     }]
 }
 ```
