@@ -652,7 +652,7 @@ An example might look like this:
 
 ```json
 {
-    "$type": "album",
+    "$type": "release",
     "$id": "example-album",
     "$items": [{
         "$type": "grouping",
