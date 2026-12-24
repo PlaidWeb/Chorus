@@ -500,7 +500,7 @@ Also note that standalone tracks **MUST NOT** have a [`label`](#label); to assig
 It has the following additional properties:
 
 * `subtitle`: The subtitle of the track, if any
-* `artist`: The primary performing [`artist`](#artist) associated with this track. If not specified, it uses the [`artist`](#artist) of any containing [`release`](#release).
+* `artist`: The primary performing [`artist`](#artist) associated with this track, as an entity or reference. If not specified, it uses the [`artist`](#artist) of any containing [`release`](#release).
 * `featuring`: An array of additional featured [`artist`](#artist)s, to indicate a collaborating performance
 * `credits`: An array of [item](#item)s that represent the human-readable composition, performance, and production credits for the track.
 
@@ -508,15 +508,16 @@ It has the following additional properties:
 
     * `name`: The name of the person
     * `roles`: An array listing which roles this person provided for the recording, including (but not limited to):
-        * `Composer`
-        * `Arranger`
-        * `Producer`
-        * `Lyricist`
-        * Performance-specific roles, e.g.
-            * `Vocals`, `Backing vocals`, `Additional vocals`, etc.
-            * `Instrumentalist`, `Guitar`, `Bass`, `Piano`, `Violin`, `Drums`, `Hurdy gurdy`, `Manualism`, etc.
-        * `Mastering engineer`
-* `originalArtist`: The original performing [`artist`](#artist) of the track, in the case of a cover
+        * `Composition`
+        * `Arrangement`
+        * `Production`
+        * `Lyrics`
+        * `Performance`, or more specific roles, e.g. `Vocals` `Backing vocals`, `Guitar`, `Bass`, `Piano`, `Violin`, `Drums`, `Hurdy gurdy`, `Manualism`, etc.
+        * `Mastering`
+
+        When defining a role, it **SHOULD** be named based on the output (i.e. a noun) rather than the action (i.e. a verb); for example, "Lyrics" over "Lyricist."
+
+* `originalArtist`: If this is a cover, the original performing [`artist`](#artist) of the track, as an entity or reference
 * `duration`: The canonical length of the track, in seconds
 * `discNum`: The physical disc that the track appeared on, in the case of a multi-disc album
 * `trackNum`: The physical track number for the track on its disc
