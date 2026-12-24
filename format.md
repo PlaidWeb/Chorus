@@ -468,6 +468,7 @@ Valid `$items` types:
 
 An entity of type `release` indicates a released item, typically an album containing one or more [`track`](#track)s. The `name` attribute refers to the title of the release. It contains the following additional properties:
 
+* `releaseType`: The type of release, to override the [inferred release type](#release-type); `single`, `EP`, `album`
 * `releaseDate`: The original release date, as a [datetime](#datetime)
 * `label`: The [`label`](#label) that owns/manages this release. If not specified, it uses any [`label`](#label) associated with the [`artist`](#artist).
 * `artist`: The primary [`artist`](#artist) that owns/manages this release (also known as "album artist"). If not specified, it uses the [`artist`](#artist) that contains this `release`, if any.
@@ -661,6 +662,24 @@ Valid `$items` types:
 * [`grouping`](#grouping)
 
 ## User interface considerations
+
+### <span id="release-type">Release types</span>
+
+A [`release`](#release) may come in different forms, and it can be helpful to categorize a release accordingly. This is general guidance for how a receiver **SHOULD** categorize releases; this **MAY** be overridden by the associated `releaseType` values at the discretion of the receiver.
+
+Valid types include, but are not limited to:
+
+* `single`: A release with 1-2 tracks (colloquially referred to as the "A side" and "B side"), typically with a playback time of fewer than 10 minutes per track
+* `EP`: An "extended play" release with 3-6 tracks, typically with a total playback time of 15-30 minutes
+* `album`: Anything longer than the above
+
+Note that there is no formal definition that is consistently applied across all of music, and even in the mainstream world of music streaming there isn't much agreement across streaming platforms, distributors, or download services, and as such these are just rough guidelines.
+
+Further reading:
+
+* [Single (music)](https://en.wikipedia.org/wiki/Single_%28music%29)
+* [Extended play](https://en.wikipedia.org/wiki/Extended_play)
+* [Album](https://en.wikipedia.org/wiki/Album)
 
 ### <span id="track-ordering">Track ordering</span>
 
@@ -865,3 +884,4 @@ Note that in the simplified display, `disc` and `section` titles are ommitted, b
 It **SHOULD** be possible for listeners to choose whether or not bonus content is to be included in their playback. This is especially important in the case of continuous streams, such as algorithmically-driven or linear playback.
 
 For example, it is fairly common for albums to include interstitial content which only makes sense in the context of the album itself (for example, audio clips inserted between songs on a motion picture soundtrack), or for there to be a "hidden track" at the end which works well in the album's context but would be disruptive to a listener's experience if they are shuffling tracks across an entire genre.
+
