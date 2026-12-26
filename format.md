@@ -151,8 +151,8 @@ An "entity" is an [item](#item) that represents a concrete object in the collect
 All entities support the following attributes:
 
 * `$type`: The type of entity being defined; **REQUIRED**
-* `$id`: An opaque, permanent string [identifier](#uid) to uniquely identify this entity relative to this collection; **REQUIRED** (*except* on `collection` itself)
-* `$items`: A list of items that are referenced by this entity; an item may be another entity, or an [entity reference](#entity-reference)
+* `$id`: An opaque, permanent string [identifier](#uid) to uniquely identify this entity relative to this collection; **REQUIRED** unless otherwise specified
+* `$items`: A list of items that are contained by this entity; an item may be another entity or an [entity reference](#entity-reference). Every entity will define its valid contained entity types.
 * `$lang`: The default [localization](#localization) for display strings; defaults to the `$lang` of the containing entity
 
     It is **STRONGLY RECOMMENDED** that entities provide a `$lang`, so that localization-aware clients will know what the default localization refers to. This is useful for things such as automatic translation or displaying metadata about the item's language of origin.
@@ -425,6 +425,8 @@ These are the types of [entities](#entity) known to the collection format.
 
 The top-level (root) entity **SHOULD** have a type of `collection`. A `collection` entity cannot be contained by other entities.
 
+A `collection` does not require an `$id` to be specified.
+
 The `collection` entity can contain the following additional attributes:
 
 * `$protocol`: Refers to the protocol of the file, i.e. `"Chorus"` (**REQUIRED**)
@@ -466,6 +468,7 @@ Valid `$items` types:
 
 An entity of type `release` indicates a released item, typically an album containing one or more [`track`](#track)s. The `name` attribute refers to the title of the release. It contains the following additional properties:
 
+* `releaseType`: The type of release, to override the [inferred release type](#release-type); `single`, `EP`, `album`
 * `releaseDate`: The original release date, as a [datetime](#datetime)
 * `label`: The [`label`](#label) that owns/manages this release. If not specified, it uses any [`label`](#label) associated with the [`artist`](#artist).
 * `artist`: The primary [`artist`](#artist) that owns/manages this release (also known as "album artist"). If not specified, it uses the [`artist`](#artist) that contains this `release`, if any.
@@ -486,12 +489,14 @@ Note that a `release` does not necessarily have to be contained by (or have) an 
 
 Valid `$items` types:
 
-* [`artist`](#artist)
 * [`track`](#track)
+* [`grouping`](#grouping)
+
+Within a `release`, the order of the `$items` array affects the [track ordering](#track-ordering).
 
 ### <span id="track">Track</span>
 
-An entity of type `track` refers to a playable track. If it is contained by a [`release`](#release), then it is given a playback order based on its position in the release's `$items`; otherwise it may be assumed to be a single.
+An entity of type `track` refers to a playable recording. If it is contained by a [`release`](#release), then it is given a [playback order](#track-ordering) as defined by its position in that release's `$items` (including any intermediate `grouping`s); otherwise it **SHOULD** be presented as an unassociated recording.
 
 It is **RECOMMENDED** (but not required) that released singles be a [`release`](#release) containing a single `track`, and that any `track`s that are not contained by a [`release`](#release) still appear in the relevant [`artist`](#artist)'s discography.
 
@@ -519,11 +524,6 @@ It has the following additional properties:
 
 * `originalArtist`: If this is a cover, the original performing [`artist`](#artist) of the track, as an entity or reference
 * `duration`: The canonical length of the track, in seconds
-* `discNum`: The physical disc that the track appeared on, in the case of a multi-disc album
-* `trackNum`: The physical track number for the track on its disc
-
-    Note that `discNum` and `trackNum` are purely for display purposes, and do not affect the natural playback order of the track, which is given by the order of the `track` items within the containing [`release`](#release)'s `$items`.
-
 * `copyright`: The copyright information of the track (defaults to the containing [`release`](#release)'s)
 * `license`: Any additional license information, e.g. `"CC by-nc-sa"` (defaults to the containing [`release`](#release)'s)
 * `licenseUrl`: A link to the additional license information, e.g. `"https://creativecommons.org/licenses/by-nc-sa/4.0/"` (defaults to the containing [`release`](#release)'s)
@@ -567,6 +567,12 @@ It has the following additional properties:
     Any media link that is visible to the consumer of a feed **MUST** in turn work for that consumer. If any access control is to be applied to a media link, then that same access control mechanism needs to apply to the feed itself. The access control mechanism itself is outside the scope of this specification; however, as a basic recommendation, it **SHOULD** be based on [standard HTTP access control mechanisms](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Authorization) such as a [Bearer token](https://datatracker.ietf.org/doc/html/rfc6750).
 
     If no media is available to the consumer for whatever reason, the `media` attribute **MAY** be elided; however, the general recommendation is for it to be present but empty.
+
+* `bonus`: A boolean representing whether this `track` is [bonus content](#bonus-content).
+
+    This defaults to the value of its parent [`grouping`](#grouping), or `false` if there is none.
+
+A `track` cannot contain any additional `$items`.
 
 An example track might look like:
 
@@ -638,3 +644,256 @@ An example track might look like:
     }]
 }
 ```
+
+### <span id="grouping">Grouping</span>
+
+An entity of type `grouping` refers to a nested grouping of tracks. This allows further specifying a structure to a release, such as multiple discs, works, sections, and so on.
+
+A `grouping` does not require an `$id` to be specified.
+
+It has the following additional properties:
+
+* `subtitle`: The subtitle of the grouping, if any
+* `groupType`: A semantic name of the kind of grouping that this is; valid values include, but are not limited to:
+    * `disc`: Represents a physical disc collecting multiple tracks
+
+        **NOTE**: A `disc` **MUST NOT** be contained anywhere within the hierarchy of another `disc`
+
+    * `section`: Represents a conceptual section of the release
+    * `work`: Represents a multi-track work (e.g. multiple movements each presented as separate tracks)
+
+        **NOTE**: A grouping of type `work` **MUST** have its name visible as part of the track listing; see the [grouping display example](#grouping-display)
+* `bonus`: A boolean indicating whether this grouping represents [bonus content](#bonus-content.
+
+    This defaults to the value of its parent [`grouping`](#grouping), or `false` if there is none.
+
+
+Valid `$items` types:
+
+* [`track`](#track)
+* [`grouping`](#grouping)
+
+## User interface considerations
+
+### <span id="release-type">Release types</span>
+
+A [`release`](#release) may come in different forms, and it can be helpful to categorize a release accordingly. This is general guidance for how a receiver **SHOULD** categorize releases; this **MAY** be overridden by the associated `releaseType` values at the discretion of the receiver.
+
+Valid types include, but are not limited to:
+
+* `single`: A release with 1-2 tracks (colloquially referred to as the "A side" and "B side"), typically with a playback time of fewer than 10 minutes per track
+* `EP`: An "extended play" release with 3-6 tracks, typically with a total playback time of 15-30 minutes
+* `album`: Anything longer than the above
+
+Note that there is no formal definition that is consistently applied across all of music, and even in the mainstream world of music streaming there isn't much agreement across streaming platforms, distributors, or download services, and as such these are just rough guidelines.
+
+Further reading:
+
+* [Single (music)](https://en.wikipedia.org/wiki/Single_%28music%29)
+* [Extended play](https://en.wikipedia.org/wiki/Extended_play)
+* [Album](https://en.wikipedia.org/wiki/Album)
+
+### <span id="track-ordering">Track ordering</span>
+
+[Track](#track)s within a [release](#release) are ordered based on a depth-first order-preserving traversal of the release's `$items`. For example, Python pseudocode to generate a track ordering from a `release` may be given by:
+
+```python
+def track_ordering(release):
+    tracks = []
+    def traverse(entity):
+        if entity['$type'] == 'track':
+            tracks.append(entity)
+        elif entity['$type'] == 'grouping':
+            for item in entity['$items']:
+                traverse(item)
+    traverse(release)
+    return tracks
+```
+
+Tracks **SHOULD** be enumerated with their natural playback order (starting at 1), and this enumeration should include tracks which would not be played (due to missing/unavailable `media`). The track numbering should be reset to 1 at the start of a new `grouping` with a `groupType` of `disc`, and if there are multiple `disc`s within a `release`, these **SHOULD** also be enumerated.
+
+### <span id="grouping-display">Grouping display</span>
+
+In this release with a complex grouping:
+
+```json
+{
+    "$type": "release",
+    "$id": "example-album",
+    "$items": [{
+        "$type": "grouping",
+        "groupType": "disc",
+        "name": "The early years",
+        "subtitle": "Or: How we got our start",
+        "$items": [{
+            "$type": "grouping",
+            "groupType": "section",
+            "name": "Year one",
+            "$items": [{
+                "$type": "track",
+                "$id": "our-first-single",
+                "name": "Our first single"
+            }, {
+                "$type": "track",
+                "$id": "our-first-jam",
+                "name": "Our first jam"
+            }, {
+                "$type": "track",
+                "$id": "our-first-argument",
+                "name": "Our first argument"
+            }]
+        }, {
+            "$type": "grouping",
+            "groupType": "section",
+            "name": "Year two",
+            "$items": [{
+                "$type": "track",
+                "$id": "our-first-breakup",
+                "name": "Our first breakup"
+            }, {
+                "$type": "track",
+                "$id": "our-first-makeup",
+                "name": "Our first makeup"
+            }, {
+                "$type": "track",
+                "$id": "our-first-shakeup",
+                "name": "Our first shakeup",
+                "bonus": true
+            }]
+        }]
+    }, {
+        "$type": "grouping",
+        "groupType": "disc",
+        "name": "Symphonic pivot",
+        "$items": [{
+            "$type": "grouping",
+            "groupType": "work",
+            "name": "Sonata 1",
+            "$items": [{
+                "$type": "track",
+                "$id": "sonata-1-movement-1",
+                "name": "Movement 1: Allegro"
+            }, {
+                "$type": "track",
+                "$id": "sonata-1-movement-2",
+                "name": "Movement 2: Adagio"
+            }, {
+                "$type": "track",
+                "$id": "sonata-1-movement-3",
+                "name": "Movement 3: Presto Vivace"
+            }]
+        }, {
+            "$type": "grouping",
+            "groupType": "work",
+            "name": "Symphony no. 5",
+            "$items": [{
+                "$type": "track",
+                "$id": "no-5-monica",
+                "name": "Monica"
+            }, {
+                "$type": "track",
+                "$id": "no-5-erica",
+                "name": "Erica"
+            }, {
+                "$type": "track",
+                "$id": "no-5-erita",
+                "name": "Rita"
+            }, {
+                "$type": "track",
+                "$id": "no-5-tina",
+                "name": "Tina"
+            }]
+        }]
+    }, {
+        "$type": "grouping",
+        "groupType": "disc",
+        "bonus": true,
+        "name": "Behind the Scenes",
+        "$items": [{
+            "$type": "track",
+            "$id": "bts-1",
+            "name": "2024/01/05 (rainy day)"
+        }, {
+            "$type": "track",
+            "$id": "bts-2",
+            "name": "2024/01/06 (snowy day)"
+        }, {
+            "$type": "track",
+            "$id": "bts-3",
+            "name": "2024/01/10 (frigid day)"
+        }, {
+            "$type": "track",
+            "$id": "bts-4",
+            "name": "2024/01/17 (freezing day)"
+        }, {
+            "$type": "track",
+            "$id": "bts-5",
+            "name": "2024/02/14 (candy day)"
+        }, {
+            "$type": "track",
+            "$id": "bts-6",
+            "name": "2024/04/15 (gloomy day)"
+        }]
+    }]
+}
+```
+
+may display as:
+
+* Disc 1: The early years (Or: How we got our start)
+    * Year one
+        * Track 1: Our first single
+        * Track 2: Our first jam
+        * Track 3: Our first argument
+    * Year two
+        * Track 4: Our first breakup
+        * Track 5: Our first makeup
+        * Track 6: Our first shakeup [BONUS CONTENT]
+* Disc 2: Syphonic pivot
+    * Sonata 1
+        * Track 1: Movement 1: Allegro
+        * Track 2: Movement 2: Adagio
+        * Track 3: Movement 3: Presto Vivace
+    * Symphony no. 5
+        * Track 4: Monica
+        * Track 5: Erica
+        * Track 6: Rita
+        * Track 7: Tina
+* Disc 3: Behind the Scenes [BONUS CONTENT]
+    * Track 1: 2024/01/05 (rainy day)
+    * Track 2: 2024/01/06 (snowy day)
+    * Track 3: 2024/01/20 (frigid day)
+    * Track 4: 2024/01/17 (freezing day)
+    * Track 5: 2024/02/14 (candy day)
+    * Track 6: 2024/04/15 (gloomy day)
+
+However, it is also reasonable to display the tracks in a flattened structure, for example:
+
+* 1-1. Our first single
+* 1-2. Our first jam
+* 1-3. Our first argument
+* 1-4. Our first breakup
+* 1-5. Our first makeup
+* 1-6. Our first shakeup [BONUS CONTENT]
+* 2-1. Sonata 1 - Movement 1: Allegro
+* 2-2. Sonata 1 - Movement 2: Adagio
+* 2-3. Sonata 1 - Movement 3: Presto Vivace
+* 2-4. Symphony no. 5 - Monica
+* 2-5. Symphony no. 5 - Erica
+* 2-6. Symphony no. 5 - Rita
+* 2-7. Symphony no. 5 - Tina
+* 3-1: 2024/01/05 (rainy day) [BONUS CONTENT]
+* 3-2: 2024/01/06 (snowy day) [BONUS CONTENT]
+* 3-3: 2024/01/20 (frigid day) [BONUS CONTENT]
+* 3-4: 2024/01/17 (freezing day) [BONUS CONTENT]
+* 3-5: 2024/02/14 (candy day) [BONUS CONTENT]
+* 3-6: 2024/04/15 (gloomy day) [BONUS CONTENT]
+
+Note that in the simplified display, `disc` and `section` titles are ommitted, but `work` titles are incorporated into the displayed track title.
+
+### <span id="bonus-content">Bonus content</span>
+
+It **SHOULD** be possible for listeners to choose whether or not bonus content is to be included in their playback. This is especially important in the case of continuous streams, such as algorithmically-driven or linear playback.
+
+For example, it is fairly common for albums to include interstitial content which only makes sense in the context of the album itself (for example, audio clips inserted between songs on a motion picture soundtrack), or for there to be a "hidden track" at the end which works well in the album's context but would be disruptive to a listener's experience if they are shuffling tracks across an entire genre.
+
